@@ -1,0 +1,32 @@
+name: build-larp
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+        with:
+          path: me
+      - uses: actions/checkout@v6
+        with:
+          repository: iceboerg00/larp-amd
+          ref: amd-4.7.3
+          path: src
+      - name: Aplicar o patch de audio
+        working-directory: src
+        run: git apply --verbose ../me/audio.patch
+      - name: Compilar
+        working-directory: src
+        run: cargo build --release -p larp
+      - uses: actions/upload-artifact@v6
+        with:
+          name: larp-audio-async
+          path: src/target/release/larp.exe
+          if-no-files-found: error
+      - name: Testes do audio
+        working-directory: src
+        run: cargo test --release -p larp-hle "apu::"
